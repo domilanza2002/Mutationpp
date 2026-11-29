@@ -1,0 +1,12 @@
+<!-- 5-species CO2 mixture -->
+<mixture name="CO2_5" mechanism="CO2_5_Park">
+
+    <species>
+        C O CO CO2 O2
+    </species>
+
+    <element_compositions default="default">
+        <composition name="default"> C:1.0, O:2.0 </composition>
+    </element_compositions>
+
+</mixture>

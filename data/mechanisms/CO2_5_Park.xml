@@ -1,0 +1,36 @@
+<!--   Review of Chemical-Kinetic Problems of Future NASA
+Missions, II: Mars Entries                         -->
+<!--   Species: C  O  CO  CO2  O2                        -->
+<mechanism name="CO2_5_Park">
+
+    <arrhenius_units A="mol,cm,s,K" E="kcal,mol,K" />
+
+    <!--  (1) O2 + M → 2O + M                                     -->
+    <reaction formula="O2+M=2O+M">
+        <arrhenius A="1.0E+22" n="-1.5" T="59750.0" />
+        <M>O2:0.2, CO:0.2, CO2:0.2</M>
+    </reaction>
+
+    <!--  (2) CO + M → C + O + M                                       -->
+    <reaction formula="CO+M=C+O+M">
+        <arrhenius A="3.4E+20" n="-1.0" T="129000.0" />
+        <M>O2:0.67657, CO:0.67657, CO2:0.67657</M>
+    </reaction>
+
+    <!--  (3) CO2 + M ↔ CO + O + M                                      -->
+    <reaction formula="CO2+M=CO+O+M">
+        <arrhenius A="6.9E+21" n="-1.5" T="63275.0" />
+        <M>C:2.0290, O:2.0290</M>
+    </reaction>
+
+    <!--  (4) CO + O → C + O2                                   -->
+    <reaction formula="CO+O=C+O2">
+        <arrhenius A="3.9E+13" n="-0.18" T="69200.0" />
+    </reaction>
+
+    <!--  (5) CO2 + O → O2 + CO                                   -->
+    <reaction formula="CO2+O=O2+CO">
+        <arrhenius A="2.1E+13" n="0.0" T="27800.0" />
+    </reaction>
+
+</mechanism>
