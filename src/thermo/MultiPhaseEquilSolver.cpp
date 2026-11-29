@@ -120,11 +120,9 @@ void MultiPhaseEquilSolver::Solution::initialize(int np, int nc, int ns)
 
 //==============================================================================
 
-bool MultiPhaseEquilSolver::Solution::setupOrdering(
+void MultiPhaseEquilSolver::Solution::setupOrdering(
         int* species_group, bool* zero_constraint)
 {
-    static std::vector<int> previous_order(m_np+m_nc+4, 0);
-
     // Count the number of species in each group and order the species such that
     // the groups are contiguous
     for (int i = 0; i < m_np+2; ++i)
@@ -159,30 +157,6 @@ bool MultiPhaseEquilSolver::Solution::setupOrdering(
         i--;
     }
 
-    // Check and see if the ordering information has changed since the last call
-    // Note this assumes that any change in species order garuntees at least one
-    // of the following will change also: npr, ncr, sizes of each group, or
-    // ordering of constraints.
-    bool order_change =
-            (previous_order[0] != m_npr) && (previous_order[1] != m_ncr);
-    if (!order_change) {
-        for (int i = 0; i < m_np+2; ++i)
-            order_change |= (previous_order[i+2] != mp_sizes[i]);
-        for (int i = 0; i < m_nc; ++i)
-            order_change |= (previous_order[i+4+m_np] != mp_cir[i]);
-    }
-
-    // Save the new ordering information
-    if (order_change) {
-        previous_order[0] = m_npr;
-        previous_order[1] = m_ncr;
-        for (int i = 0; i < m_np+2; ++i)
-            previous_order[i+2] = mp_sizes[i];
-        for (int i = 0; i < m_nc; ++i)
-            previous_order[i+4+m_np] = mp_cir[i];
-    }
-
-    return order_change;
 }
 
 //==============================================================================

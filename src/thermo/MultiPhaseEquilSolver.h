@@ -365,10 +365,9 @@ private:
         
         /**
          * Initializes the ordering based on defined species "groups" and zero
-         * constraints.
-         * @retval true if internal ordering information changed after this call
+         * constraints. The ordering is rebuilt for this solution on each call.
          */
-        bool setupOrdering(int* species_group, bool* zero_constraint);
+        void setupOrdering(int* species_group, bool* zero_constraint);
         
         /**
          * Updates the solution by adding dx to lambda and dlnNbar and
