@@ -1,0 +1,58 @@
+<!--
+Park air8 reaction mechanism
+Rates taken from: Park 2001
+        e- N+ O+ N O NO N2 O2
+-->
+<mechanism name="air_8_Park">
+
+    <arrhenius_units A="mol,cm,s,K" E="kcal,mol,K" />
+
+    <!-- Park, 2001 -->
+    <reaction formula="N2+M=2N+M">
+        <arrhenius A="3.0E+22" n="-1.6" T="113200.0" />
+        <M>N2:0.2333, NO:0.2333, O2:0.2333, O+:0.0, N+:0.0</M>
+    </reaction>
+
+    <!-- Park, 2001 -->
+    <reaction formula="N2+e-=2N+e-">
+        <arrhenius A="1.2E+25" n="-1.6" T="113200." />
+    </reaction>
+
+    <!-- Park, 2001 -->
+    <reaction formula="O2+M=2O+M">
+        <arrhenius A="1.0E+22" n="-1.5" T="59750.0" />
+        <M>N2:0.2, NO:0.2, O2:0.2, O+:0.0, N+:0.0</M>
+    </reaction>
+
+    <!-- Park, 1993 -->
+    <reaction formula="NO+M=N+O+M">
+        <arrhenius A="5.0E15" n="0.0" T="75500.0" />
+        <M>NO:22.0, N:22.0, O:22.0, O+:0.0, N+:0.0</M>
+    </reaction>
+
+    <!-- Park, 2001 -->
+    <reaction formula="N2+O=NO+N">
+        <arrhenius A="6.4E+17" n="-1.0" T="38370.0" />
+    </reaction>
+
+    <!-- Park, 2001 -->
+    <reaction formula="NO+O=O2+N">
+        <arrhenius A="8.4E+12" n="0.0" T="19450.0" />
+    </reaction>
+
+    <!-- Park, 2001 -->
+    <reaction formula="O+e-=O++e-+e-">
+        <arrhenius A="3.9E33" n="-3.78" T="158500." />
+    </reaction>
+
+    <!-- Park, 1993 -->
+    <reaction formula="O++NO=N++O2">
+        <arrhenius A="1.4E05" n="1.9" T="26600.0" />
+    </reaction>
+
+    <!-- Park, 2001-->
+    <reaction formula="N+e-=N++e-+e-">
+        <arrhenius A="2.5E34" n="-3.82" T="168200." />
+    </reaction>
+
+</mechanism>

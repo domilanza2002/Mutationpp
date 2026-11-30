@@ -1,0 +1,18 @@
+<!--
+Park air7 reaction mechanism
+taken from Park 2001: Chemical-Kinetic Parameters of Hyperbolic Earth Entry
+air7: N O NO N2 O2 NO+ e-.
+P.S. e- cant be in third body reaction(M)
+-->
+<mechanism name="test_air7">
+
+    <arrhenius_units A="mol,cm,s,K" E="kcal,mol,K" />
+
+    <!-- Park, 2001 -->
+    <reaction formula="N2+O=2N+O">
+        <arrhenius A="3.0E+22" n="-1.6" T="113200.0" />
+    </reaction>
+
+</mechanism>
+
+
