@@ -104,10 +104,15 @@ class RrhoDB : public ThermoDB
 {
 public:
 
+    /** @brief Create an empty RRHO database safe to destroy after a failed load.
+     * @param arg Unused factory argument. @pre None. */
     RrhoDB(int arg)
         : ThermoDB(298.15, 101325.0), m_ns(0), m_na(0), m_nm(0),
           m_has_electron(false),
           m_use_tables(true),
+          mp_lnqtmw(NULL), mp_hform(NULL), mp_part_sst(NULL),
+          mp_indices(NULL), mp_rot_data(NULL), mp_nvib(NULL), mp_vib_temps(NULL),
+          m_elec_data(), mp_el_bfac_table(NULL), mp_el_bfacs(NULL),
           m_last_bfacs_T(0.0)
     { }
     
@@ -520,7 +525,10 @@ protected:
     }
     
     /**
-     * Load thermodynamic data from the species list.
+     * Load thermodynamic data from the selected species list.
+     * @pre The selected species list is nonempty.
+     * @throws Mutation::Error If selected species or their RRHO blocks are missing,
+     *         or if native parameter loading fails.
      */
     virtual void loadThermodynamicData()
     {
@@ -529,6 +537,18 @@ protected:
         
         // Load the RRHO models for each of the needed species
         IO::XmlDocument species_doc(databaseFileName("species.xml", "thermo"));
+
+        // Check every selected record before allocating the excited-state cache.
+        // The unchanged lookups below then refer to this same immutable document.
+        for (int i = 0; i < m_ns; ++i) {
+            const std::string& name = species()[i].groundStateName();
+            auto species_iter = species_doc.root().findTagWithAttribute("species", "name", name);
+            if (species_iter == species_doc.root().end())
+                species_doc.root().parseError("Missing RRHO species '" + name + "'.");
+            auto rrho_iter = species_iter->findTagWithAttribute("thermodynamics", "type", "RRHO");
+            if (rrho_iter == species_iter->end())
+                species_iter->parseError("Species '" + name + "' is missing its RRHO thermodynamic block.");
+        }
         
         vector<ParticleRRHO> rrhos;
         map<std::string, const ParticleRRHO*> to_expand;

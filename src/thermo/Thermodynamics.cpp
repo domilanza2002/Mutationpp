@@ -31,6 +31,7 @@
 #include "Composition.h"
 
 #include <set>
+#include <memory>
 
 using namespace std;
 using namespace Mutation::Utilities;
@@ -50,18 +51,22 @@ Thermodynamics::Thermodynamics(
     : mp_work1(NULL), mp_work2(NULL), mp_wrkcp(NULL), mp_default_composition(NULL),
       m_has_electrons(false), m_natoms(0), m_nmolecules(0)
 {
+    // Construction failures do not run this object's destructor. Keep
+    // temporary ownership until database loading succeeds, including exceptions.
+    std::unique_ptr<ThermoDB> database;
     try {
         // Load the thermodynamic database
-        mp_thermodb = Config::Factory<ThermoDB>::create(thermo_db, 0);
+        database.reset(Config::Factory<ThermoDB>::create(thermo_db, 0));
     } catch (Error& e) {
         e << "\nWas trying to load the thermodynamic database.";
         throw;
     }
-    if (!mp_thermodb->load(species_descriptor)) {
+    if (!database->load(species_descriptor)) {
         throw InvalidInputError("species list", species_descriptor)
             << "Could not find all required species in the thermodynamic "
             << "database.";
     }
+    mp_thermodb = database.release();
     
     // Store the species and element order information for easy access
     for (int i = 0; i < nElements(); ++i)

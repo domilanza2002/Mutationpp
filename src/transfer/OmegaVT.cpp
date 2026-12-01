@@ -89,6 +89,12 @@ Vibrator::Vibrator(
 class OmegaVT : public TransferModel
 {
 public:
+    /**
+     * @brief Build VT relaxation models for the mixture's molecular species.
+     * @param mix Mixture with initialized thermodynamics and transport.
+     * @pre Molecular species require nonempty harmonic-oscillator data.
+     * @throws Mutation::Error If oscillator/relaxation data cannot be loaded.
+     */
     OmegaVT(Mixture&);
     virtual ~OmegaVT() = default;
     virtual double source() override;
@@ -112,6 +118,14 @@ OmegaVT::OmegaVT(Mixture& mix) :
         if (species.type() == Thermodynamics::MOLECULE)
         {
             auto ho = hodb.create(species.name());
+            // An unresolved oscillator is valid for the generic database API,
+            // but VT relaxation needs at least one characteristic temperature.
+            if (ho.characteristicTemperatures().empty()) {
+                throw InvalidInputError("OmegaVT species", species.name())
+                    << "No vibrational temperatures found in "
+                    << Utilities::databaseFileName("species.xml", "thermo")
+                    << ". OmegaVT requires nonempty RRHO oscillator data.";
+            }
             auto mw = mwdb.create(species.name(), ho.characteristicTemperatures()[0]);
             m_vibrators.emplace_back(ho, mw);
         }   
