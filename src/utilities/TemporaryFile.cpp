@@ -22,6 +22,7 @@
 #include "Errors.h"
 #include "TemporaryFile.h"
 #include <ctime>
+#include <mutex>
 
 namespace Mutation {
 namespace Utilities {
@@ -29,13 +30,23 @@ namespace IO {
 
 //==============================================================================
 
+/**
+ * @brief Select an unused candidate in the current directory.
+ * @param extension Requested suffix. @return Candidate path.
+ * @pre The constructor's creation mutex is held through selection and creation.
+ * @throws Allocation/I/O errors propagate to the constructor.
+ * This process-local protocol does not guarantee exclusion against other processes.
+ */
 static std::string uniqueFileName(const char* const extension)
 {
     // List of characters to use in the file name
     const std::string char_set =
         "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
-    static unsigned short lfsr = std::clock();
+    static unsigned short lfsr = static_cast<unsigned short>(std::clock());
+    // Zero is an absorbing LFSR state: it would repeat one name indefinitely.
+    if (lfsr == 0)
+        lfsr = 1;
     unsigned short bit;
     std::string name;
 
@@ -57,8 +68,14 @@ static std::string uniqueFileName(const char* const extension)
 //==============================================================================
 
 TemporaryFile::TemporaryFile(const char* const extension) :
-    m_filename(uniqueFileName(extension)), m_delete(true)
+    m_delete(true)
 {
+    // Protect selection and creation together. Isolating only the generator
+    // would still allow two threads to choose a candidate before either opens it.
+    static std::mutex creation_mutex;
+    const std::lock_guard<std::mutex> lock(creation_mutex);
+    m_filename = uniqueFileName(extension);
+
     // Create the file
     if (!std::ofstream(m_filename.c_str()).is_open())
         throw Error("cannot create file")
