@@ -1057,8 +1057,9 @@ void MultiPhaseEquilSolver::rates(VectorXd& dx, bool save)
     Map<const VectorXd> y(m_solution.y(), nsr);
 
     // Compute a least squares factorization of H
-    static MatrixXd H; H = y.asDiagonal()*m_solution.reducedMatrix(m_B, m_Br);
-    static JacobiSVD<MatrixXd> svd; svd.compute(H, ComputeThinU | ComputeThinV);
+    // Separate solver instances can run concurrently; retain allocation reuse per thread.
+    static thread_local MatrixXd H; H = y.asDiagonal()*m_solution.reducedMatrix(m_B, m_Br);
+    static thread_local JacobiSVD<MatrixXd> svd; svd.compute(H, ComputeThinU | ComputeThinV);
 
     // Use tableau for temporary storage
     Map<VectorXd> ydg(mp_tableau, nsr);
@@ -1126,8 +1127,9 @@ void MultiPhaseEquilSolver::rates_ci(int k, VectorXd& dx)
     VectorXd y = Map<const ArrayXd>(m_solution.y(), nsr).max(1.e-6);
 
     // Compute a least squares factorization of H
-    static MatrixXd H; H = y.asDiagonal()*m_solution.reducedMatrix(m_B, m_Br);
-    static JacobiSVD<MatrixXd> svd; svd.compute(H, ComputeThinU | ComputeThinV);
+    // Separate solver instances can run concurrently; retain allocation reuse per thread.
+    static thread_local MatrixXd H; H = y.asDiagonal()*m_solution.reducedMatrix(m_B, m_Br);
+    static thread_local JacobiSVD<MatrixXd> svd; svd.compute(H, ComputeThinU | ComputeThinV);
 
     // Use tableau for temporary storage
     Map<VectorXd> phi(mp_tableau, nsr);
@@ -1209,15 +1211,16 @@ double MultiPhaseEquilSolver::newton()
     const double* const p_lnNbar = m_solution.lnNbar();
     
     // First compute the residual
-    static VectorXd r; r.resize(ncr+npr);
+    // Newton work belongs to the calling thread, not to all mixture instances.
+    static thread_local VectorXd r; r.resize(ncr+npr);
     computeResidual(r);
     
     double res = r.norm();
     if (res > 1.0)
         return res;
 
-    static MatrixXd A;  A.resize(ncr+npr,ncr+npr);
-    static VectorXd dx; dx.resize(ncr+npr);
+    static thread_local MatrixXd A;  A.resize(ncr+npr,ncr+npr);
+    static thread_local VectorXd dx; dx.resize(ncr+npr);
     
     int iter = 0;
     while (res > ms_eps_abs && iter < max_iters) {
@@ -1255,7 +1258,7 @@ double MultiPhaseEquilSolver::newton()
         #endif
         
         // Solve the linear system (if it is singular then don't bother)
-        static LDLT<MatrixXd, Upper> ldlt;
+        static thread_local LDLT<MatrixXd, Upper> ldlt;
         ldlt.compute(A);
         dx = ldlt.solve(-r);
         
