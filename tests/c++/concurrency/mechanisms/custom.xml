@@ -1,0 +1,4 @@
+<mechanism name="unit_custom">
+<arrhenius_units A="mol,cm,s,K" E="kJ,mol,K"/>
+<reaction formula="N2+O=NO+N"><arrhenius A="1" n="0" Ea="1000"/></reaction>
+</mechanism>

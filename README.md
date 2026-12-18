@@ -35,3 +35,5 @@ Please cite the following article when mentioning Mutation++ in your own papers.
   doi = {10.1016/j.softx.2020.100575}
 }
 ```
+
+See [concurrent use and its limits](docs/thread_safety.md) before sharing work across threads.

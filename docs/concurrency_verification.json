@@ -1,0 +1,81 @@
+{
+  "baseline_commit": "7d8b047983bb59e98bcab99dac34da5823e87f54",
+  "suite": {
+    "passed_no_regression": true,
+    "baseline_tests": 58,
+    "patched_tests": 103,
+    "new_concurrency_tests_passed": 45,
+    "known_failure": "run_tests:Comparison tests",
+    "numeric_diagnostics_identical": true
+  },
+  "installed_consumer": {
+    "passed": true,
+    "language": "C++14",
+    "package": "isolated installed mutation++ CONFIG",
+    "checks": [
+      "public mechanism default reset",
+      "Error copy",
+      "cross-thread exception destruction"
+    ]
+  },
+  "slip": {
+    "passed": true,
+    "case": "Air5 NASA7 LTE sphere R=.05 m, rho=.001 kg/m3 T=300 K U=100 m/s, 4x8, second order SSPRK2 CFL=.3",
+    "rows": [
+      {
+        "arm": "baseline",
+        "workers": 1,
+        "converged": 1,
+        "residual": 9.98417438079836e-07,
+        "seconds": 53.014996964,
+        "rhs": 5720,
+        "maximum_scaled_field_difference": 0.0
+      },
+      {
+        "arm": "patched",
+        "workers": 1,
+        "converged": 1,
+        "residual": 9.98417438079836e-07,
+        "seconds": 52.715794642,
+        "rhs": 5720,
+        "maximum_scaled_field_difference": 0.0
+      },
+      {
+        "arm": "baseline",
+        "workers": 2,
+        "converged": 1,
+        "residual": 9.984174451196725e-07,
+        "seconds": 57.78838957,
+        "rhs": 5720,
+        "maximum_scaled_field_difference": 1.0633745191394028e-14
+      },
+      {
+        "arm": "patched",
+        "workers": 2,
+        "converged": 1,
+        "residual": 9.984174426263972e-07,
+        "seconds": 56.730042704,
+        "rhs": 5720,
+        "maximum_scaled_field_difference": 9.783045576082515e-15
+      },
+      {
+        "arm": "baseline",
+        "workers": 4,
+        "converged": 1,
+        "residual": 9.984174371265248e-07,
+        "seconds": 60.669682554,
+        "rhs": 5720,
+        "maximum_scaled_field_difference": 9.783045576082515e-15
+      },
+      {
+        "arm": "patched",
+        "workers": 4,
+        "converged": 1,
+        "residual": 9.984174189402802e-07,
+        "seconds": 57.963307974,
+        "rhs": 5720,
+        "maximum_scaled_field_difference": 4.58224241837126e-15
+      }
+    ]
+  }
+}

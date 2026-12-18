@@ -44,3 +44,5 @@ add_test(
     NAME bugfix_120
     COMMAND mppequil -T 300 -P 101325 -s 15,16 --species-list "O O2"
 )
+
+add_subdirectory(concurrency)

@@ -3,3 +3,6 @@ find_dependency(Eigen3)
 find_dependency(Threads)
 include("${CMAKE_CURRENT_LIST_DIR}/mutation++Targets.cmake")
 
+
+# Independent native owners can evaluate concurrently after serial configuration.
+set(MUTATIONPP_HAS_THREAD_LOCAL_WORKSPACES TRUE)
