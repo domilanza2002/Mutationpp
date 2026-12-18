@@ -128,7 +128,8 @@ public:
         const int k  = ns-nh;
 
         Eigen::Map<const Eigen::ArrayXd> X(m_thermo.X()+k, nh);
-        static Eigen::ArrayXd avDij; avDij.resize(nh);
+        // Conductivity scratch follows the calling thread, not the first mixture.
+        static thread_local Eigen::ArrayXd avDij; avDij.resize(nh);
         const Eigen::ArrayXd& nDij = m_collisions.nDij();
 
         avDij.setZero();

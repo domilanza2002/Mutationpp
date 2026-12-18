@@ -498,7 +498,8 @@ void Transport::stefanMaxwell(double Th, double Te,
     const int k  = ns - m_thermo.nHeavy();
     const double nd = m_thermo.numberDensity();
 
-    static ArrayXd X;
+    // Distinct mixture owners may solve Stefan--Maxwell systems concurrently.
+    static thread_local ArrayXd X;
     X = Map<const ArrayXd>(m_thermo.X(), ns) + 1.0e-16;
     X /= X.sum();
 

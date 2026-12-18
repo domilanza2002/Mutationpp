@@ -240,12 +240,13 @@ private:
 private:
 
     CoulombType m_type;
-    static DebyeHuckleEvaluator sm_evaluator;
+    // Plasma parameters and interpolation results are mutable; only tables are shared.
+    static thread_local DebyeHuckleEvaluator sm_evaluator;
 
 }; // class CoulombColInt
 
 // Initialization of the DebyeHuckleEvaluator
-DebyeHuckleEvaluator DebyeHuckleColInt::sm_evaluator;
+thread_local DebyeHuckleEvaluator DebyeHuckleColInt::sm_evaluator;
 
 // Register the "Debye-Huckle" CollisionIntegral
 ObjectProvider<DebyeHuckleColInt, CollisionIntegral> DebyeHuckle_ci("Debye-Huckel");
