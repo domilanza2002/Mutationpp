@@ -60,6 +60,7 @@ target_include_directories(mutation++
 target_link_libraries(mutation++ 
     PUBLIC
         Eigen3::Eigen
+        Threads::Threads
 )
 
 # Evaluate coverage

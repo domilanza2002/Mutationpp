@@ -42,6 +42,7 @@ set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/modules/")
 
 # Setup languages
 enable_language(CXX)
+find_package(Threads REQUIRED)
 if (BUILD_FORTRAN_WRAPPER)
     enable_language(Fortran)
 endif()

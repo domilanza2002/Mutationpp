@@ -31,6 +31,7 @@
 #include <cstdlib>
 #include <exception>
 #include <iostream>
+#include <mutex>
 #include <set>
 #include <sstream>
 #include <string>
@@ -44,9 +45,10 @@ void terminateOnError();
  * Base class for all Mutation++ exceptions.  Defines a consistent look-and-feel
  * for all error messages in the library.  Also ensures that catching the Error
  * type will catch all exceptions thrown by Mutation++ code.  Finally, the last
- * Error (or derived) object which is constructed before std::terminate is
- * called, is guaranteed to be printed to standard output.  This ensures that a
- * user of M++ will be notified of an uncaught Error object.
+ * uncaught Error in the terminating thread is printed to standard output.
+ * Live-object bookkeeping and process-wide terminate-handler changes are
+ * synchronized, including when an exception is destroyed on another thread.
+ * Non-Mutation termination delegates to the previously installed handler.
  */
 class Error : public std::exception
 {
@@ -63,16 +65,10 @@ public:
         m_extra_info(),
         m_formatted_message()
     {
-        // Set this Error as the most recent
-        lastError() = this;
-        errorCount()++;
-
-        // The first Error object created needs to save the current terminate
-        // handler
-        if (errorCount() == 1)
-            terminateHandler() = std::set_terminate(terminateOnError);
-        
         formatMessage();
+        // Register only a successfully constructed message. Formatting may throw;
+        // an unfinished Error must not leave the process handler installed.
+        registerError();
     }
 
     /**
@@ -85,20 +81,16 @@ public:
         m_extra_info(copy.m_extra_info),
         m_formatted_message(copy.m_formatted_message)
     {
-        m_message_stream << copy.m_message_stream.rdbuf();
-
-        // Set this Error as the most recent
-        lastError() = this;
-        errorCount()++;
+        // Copy text without advancing the source stream's read position.
+        // Independent threads may copy the same immutable exception.
+        m_message_stream << copy.m_message_stream.str();
+        registerError();
     }
 
     /// Destructor.
     virtual ~Error() throw()
     {
-        // Reset the terminate function
-        errorCount()--;
-        if (errorCount() == 0)
-            std::set_terminate(terminateHandler());
+        unregisterError();
     }
 
     /// Input stream operator allows for message to be added to error.
@@ -209,22 +201,70 @@ private:
         m_formatted_message += m_message_stream.str() + "\n";
     }
 
-    /// Keeps track of the most recent Error.
-    static Error*& lastError() {
-        static Error* p_last_error = NULL;
-        return p_last_error;
+    /**
+     * @brief Access the process-wide error-lifetime lock.
+     * @return Shared mutex; no Error instance is stored here.
+     * @throws None. This lock is used only on diagnostic paths.
+     */
+    static std::mutex& handlerMutex() {
+        static std::mutex mutex;
+        return mutex;
     }
 
-    /// Keeps track of the number of instantiated Error objects.
+    /**
+     * @brief Count completed live Error objects, including exception_ptr ownership.
+     * @return Mutable count. @pre handlerMutex is held for every access.
+     * @throws None. The count is process-wide because destruction can change threads.
+     */
     static int& errorCount() {
         static int count = 0;
         return count;
     }
 
-    /// Keeps track of the default terminate handler.
+    /**
+     * @brief Store the handler displaced by the first currently live Error.
+     * @return Handler slot. @pre handlerMutex is held for every access.
+     * @throws None.
+     */
     static std::terminate_handler& terminateHandler() {
-        static std::terminate_handler handler;
+        static std::terminate_handler handler = NULL;
         return handler;
+    }
+
+    /**
+     * @brief Register a completely constructed Error without retaining its address.
+     * @throws std::system_error If the diagnostic mutex cannot be locked.
+     * @pre No diagnostic lock is held by the caller.
+     */
+    static void registerError() {
+        const std::lock_guard<std::mutex> lock(handlerMutex());
+        if (errorCount() == 0)
+            terminateHandler() = std::set_terminate(terminateOnError);
+        ++errorCount();
+    }
+
+    /**
+     * @brief Release one live Error and restore the handler when the last is gone.
+     * @pre This object completed registration; no diagnostic lock is held.
+     * @throws A locking failure terminates through the destructor's noexcept contract.
+     * A handler deliberately replaced by the application is not overwritten.
+     */
+    static void unregisterError() {
+        const std::lock_guard<std::mutex> lock(handlerMutex());
+        --errorCount();
+        if (errorCount() == 0 && std::get_terminate() == terminateOnError)
+            std::set_terminate(terminateHandler());
+    }
+
+    /**
+     * @brief Snapshot the fallback handler without holding a lock while calling it.
+     * @return The saved application handler, possibly null.
+     * @pre No diagnostic lock is held.
+     * @throws std::system_error If the diagnostic mutex cannot be locked.
+     */
+    static std::terminate_handler previousTerminateHandler() {
+        const std::lock_guard<std::mutex> lock(handlerMutex());
+        return terminateHandler();
     }
 
 private:
@@ -245,15 +285,29 @@ private:
 
 
 /**
- * Reports the last uncaught Error.
+ * @brief Diagnose the current thread's uncaught Mutation error.
+ * @pre The process invokes this as its terminate handler.
+ * @throws None may escape. Native diagnostics retain the existing exit(1) behavior.
+ * Other causes delegate to the saved handler; a returning/absent handler aborts.
  */
 inline void terminateOnError()
 {
-    // Notify the user of the last error.
-    std::cout << Error::lastError()->what() << std::endl;
+    try {
+        const std::exception_ptr current = std::current_exception();
+        if (current)
+            std::rethrow_exception(current);
+    } catch (const Error& error) {
+        std::cout << error.what() << std::endl;
+        std::exit(1);
+    } catch (...) {
+        // An unrelated uncaught exception must not be reported as a live Error
+        // from another worker. Preserve the application's original diagnostics.
+    }
 
-    // Try to clean up before terminating
-    std::exit(1);
+    const std::terminate_handler previous = Error::previousTerminateHandler();
+    if (previous != NULL && previous != terminateOnError)
+        previous();
+    std::abort();
 }
 
 
