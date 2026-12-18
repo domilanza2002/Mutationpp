@@ -75,6 +75,11 @@ Kinetics::Kinetics(
     // Get the mechanism name
     root.getAttribute("name", m_name, m_name);
 
+    // Each mechanism starts with SI defaults, including when it omits a unit
+    // declaration. The context is local to this loading thread, so another
+    // mechanism cannot overwrite it while its rates are being constructed.
+    Arrhenius::resetUnits();
+
     // Now loop over all of the reaction nodes and add each reaction to the
     // corresponding data structure pieces
     IO::XmlElement::const_iterator iter = root.begin();

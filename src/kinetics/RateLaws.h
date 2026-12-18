@@ -56,8 +56,22 @@ class Arrhenius : public RateLaw
 {
 public:
 
+    /**
+     * @brief Set explicit Arrhenius units for the current mechanism-loading thread.
+     * @param node An arrhenius_units XML element containing A and E unit lists.
+     * @throws XML/unit parsing errors for malformed declarations.
+     * Existing rate coefficients are unaffected; declare units before creating rates.
+     */
     static void setUnits(const Mutation::Utilities::IO::XmlElement& node);
     
+    /**
+     * @brief Restore SI defaults before loading a new mechanism on this thread.
+     * @post New rates default to mol,m,s,K and J,mol,K unless explicitly overridden.
+     * @throws Allocation errors while replacing the unit vectors.
+     * Existing Arrhenius objects retain their already converted coefficients.
+     */
+    static void resetUnits();
+
     Arrhenius(const Mutation::Utilities::IO::XmlElement& node, const int order);
     
     Arrhenius(const Arrhenius& to_copy)
@@ -92,8 +106,8 @@ public:
     
 private:
 
-    static std::vector<Mutation::Utilities::Units> sm_aunits;    
-    static std::vector<Mutation::Utilities::Units> sm_eunits;
+    static thread_local std::vector<Mutation::Utilities::Units> sm_aunits;
+    static thread_local std::vector<Mutation::Utilities::Units> sm_eunits;
 
     double m_lnA;
     double m_n;

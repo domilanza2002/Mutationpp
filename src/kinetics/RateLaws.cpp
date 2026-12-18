@@ -65,8 +65,14 @@ std::vector<Units> _default_eunits() {
     return units;
 }
 
-std::vector<Units> Arrhenius::sm_aunits = std::vector<Units>();
-std::vector<Units> Arrhenius::sm_eunits = std::vector<Units>();
+thread_local std::vector<Units> Arrhenius::sm_aunits = std::vector<Units>();
+thread_local std::vector<Units> Arrhenius::sm_eunits = std::vector<Units>();
+
+void Arrhenius::resetUnits()
+{
+    sm_aunits = _default_aunits();
+    sm_eunits = _default_eunits();
+}
 
 Arrhenius::Arrhenius(const XmlElement& node, const int order)
 {
