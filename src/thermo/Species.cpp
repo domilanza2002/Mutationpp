@@ -41,18 +41,16 @@ namespace Mutation {
 
 const std::vector<Element>& Element::database()
 {
-    static std::vector<Element> elements;
-
-    // If we have already loaded then simply return the vector
-    if (elements.size() > 0)
-        return elements;
-
-    // Load from the XML database
-    IO::XmlDocument element_doc(databaseFileName("elements.xml", "thermo"));
-    IO::XmlElement::const_iterator element_iter = element_doc.root().begin();
-
-    for ( ; element_iter != element_doc.root().end(); ++element_iter)
-        elements.push_back(*element_iter);
+    // Publish only the complete immutable table. The function-static initializer
+    // serializes concurrent first access and permits retry if XML loading fails.
+    static const std::vector<Element> elements = []() {
+        std::vector<Element> loaded;
+        IO::XmlDocument element_doc(databaseFileName("elements.xml", "thermo"));
+        IO::XmlElement::const_iterator element_iter = element_doc.root().begin();
+        for (; element_iter != element_doc.root().end(); ++element_iter)
+            loaded.push_back(*element_iter);
+        return loaded;
+    }();
 
     return elements;
 }
