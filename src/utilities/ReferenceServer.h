@@ -31,33 +31,41 @@ namespace Mutation {
 
 /**
  * Non-instantiable class which serves up revolving references to objects of 
- * class T.  At start up, an array of size elements is created using the 
- * default constructor of type T and an index initially points to the first
- * object in the array.  The serve() method returns a reference to the object
+ * class T. On first use in each thread, an array of size elements is
+ * initialized using the default constructor of T. Each thread has its own
+ * array and revolving index.  The serve() method returns a reference to the object
  * which is next in the list and updates the index counter.  When the counter
  * hits the end of the list, it is reset to zero.  This class is useful when
  * you want to be able to access temporary objects of some type without having
  * to instantiate them over and over.  The size template parameter should be set
- * to the maximum number of objects that could be required simultaneously.
+ * to the maximum number of objects required by one thread simultaneously.
+ * References are reused after size subsequent calls in the same thread and
+ * must not outlive that thread. A reference must not be mutated by another thread.
  */
 template <typename T, int size>
 class ReferenceServer
 {
 public:
+    /**
+     * @brief Borrow the next temporary from this thread's ring.
+     * @return Mutable reference, reused after size subsequent requests.
+     * @pre size is positive; the reference stays within the calling thread.
+     * @throws Exceptions from T's first-time initialization on this thread.
+     */
     static T& serve() {
         return m_refs[(++m_current < size ? m_current : m_current = 0)];
     }
 
 private:
-    static T m_refs [size];
-    static int m_current;
+    static thread_local T m_refs [size];
+    static thread_local int m_current;
 }; // class ReferenceServer
 
 template <typename T, int size>
-int ReferenceServer<T, size>::m_current = 0;
+thread_local int ReferenceServer<T, size>::m_current = 0;
 
 template <typename T, int size>
-T ReferenceServer<T, size>::m_refs [size];
+thread_local T ReferenceServer<T, size>::m_refs [size];
 
     } // namespace Utilities
 } // namespace Mutation
