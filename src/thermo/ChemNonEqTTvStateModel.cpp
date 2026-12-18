@@ -266,11 +266,13 @@ public:
         Map<const VectorXd> rhoi(p_rhoi, m_thermo.nSpecies());
         const double density = rhoi.sum();
 
-        static VectorXd yi; yi = rhoi / density;
+        // Different mixture instances may invert energies concurrently. Retain
+        // allocation reuse without sharing composition/caloric workspace.
+        static thread_local VectorXd yi; yi = rhoi / density;
         const Vector2d emix = Map<const Vector2d>(p_rhoe) / density;
 
-        static Matrix<double, Dynamic, Dynamic, RowMajor> ei;
-        static Matrix<double, Dynamic, Dynamic, RowMajor> ci;
+        static thread_local Matrix<double, Dynamic, Dynamic, RowMajor> ei;
+        static thread_local Matrix<double, Dynamic, Dynamic, RowMajor> ci;
         ei.resize(2, m_thermo.nSpecies());
         ci.resize(2, m_thermo.nSpecies());
 
